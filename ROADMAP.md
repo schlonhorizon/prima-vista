@@ -22,6 +22,7 @@ Klaviersystem/Violin-/Bassschlüssel, Tonumfang-Presets und Lagen-Gewichtung.
 | 4    | Tonart erkennen                    | fertig        |
 | 5    | Rhythmus (Timing-, Audio-Engine)   | fertig        |
 | 5a   | Akkordsymbole (Tonklassen, adaptiv) | fertig       |
+| 5b   | Freies Spiel (Live-Analyse)        | fertig        |
 | 6    | Adaptive Logik                     | begonnen (Baustein in 5a) |
 | 7    | Abfolgen (Progressionen, Phrasen)  | geplant       |
 | 8    | Vorauslesen, beide Hände           | geplant       |
@@ -266,6 +267,28 @@ Baustein der **adaptiven Logik** (Teil 6).
 - Wissen: Lektion zum Lesen von Symbolen, Bausteinen, Umkehrungen, Slash-Akkorden und deutscher
   vs. internationaler Schreibweise; Tipp erklärt die Bausteine des Symbols (ohne Töne);
   Erklärung mit Tönen, Formel und Klangbeschreibung je Typ.
+
+## Teil 5b: Freies Spiel ✔
+
+Keine Aufgabe, keine Wertung: Die App zeigt live, was gerade klingt.
+
+- **Akkorderkennung** (`theory/chordIdentify.ts`): Tonklassen der klingenden Töne gegen alle
+  Akkordtypen aus 5a plus vermindert, übermäßig, halbvermindert, °7, 7♭9, 7♯9, 13, maj7♯11;
+  Grundton im Bass bevorzugt, sonst Slash-Akkord; weitere Deutungen („auch deutbar als …“).
+- **Analyse** (`explore/analysis.ts`, reine Funktionen): Töne richtig geschrieben (vom
+  Akkordgrundton aus), Formel, Lage (Basston, eng/weit, ohne Quinte, Verdopplungen),
+  Spannweite mit Greifbarkeit, passende Tonleitern, Intervall bei zwei Tönen.
+- **Hände:** sicher per MIDI-Kanal (Split-Zonen am Keyboard), sonst geschätzt an der größten
+  Lücke, wenn der Griff für eine Hand zu weit ist; je Hand eine eigene Deutung.
+- **Tonart:** fest oder automatisch geschätzt (Krumhansl-Schmuckler über die zuletzt gespielten
+  Töne, mit Sicherheit); dazu Stufe und Funktion inkl. Zwischendominanten und sus-Akkorden.
+- **Verlauf** der gehaltenen Akkorde mit Stufen; **Sustain-Pedal** (CC 64) hält Töne.
+- Wissensebene: Lektion „Freies Spiel“ (keine Tipps, da keine Aufgabe).
+
+Ideen für später: Akkordfolge als Notenblatt/Leadsheet exportieren, Kadenzen erkennen
+(ii–V–I, Quintfall), Melodie-Analyse der rechten Hand (Akkordton/Durchgang/Vorhalt),
+Anschlagstärke und Timing-Gleichmaß, Voicing-Vorschläge („so klingt Cmaj9 offener“),
+Akkordskala/Avoid-Notes für Improvisation, Aufnahme und Wiedergabe.
 
 ## Teil 6: Adaptive Logik (geplant)
 

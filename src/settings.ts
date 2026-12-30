@@ -96,6 +96,18 @@ export interface ChordSymbolSettings {
   adaptiveStrength: 1 | 2 | 3;
 }
 
+export interface FreePlaySettings {
+  /** Key for functions: estimated from what is played, a fixed key, or none. */
+  keyMode: 'auto' | 'fixed' | 'off';
+  /** Key id for keyMode "fixed". */
+  key: string;
+  notation: 'international' | 'german';
+  /** Notes held by the sustain pedal count as sounding. */
+  pedal: boolean;
+  /** Show left and right hand separately (by MIDI channel or estimate). */
+  hands: boolean;
+}
+
 export interface Settings {
   practice: PracticeModeId;
   staff: StaffMode;
@@ -109,6 +121,7 @@ export interface Settings {
   keyQuiz: KeyQuizSettings;
   rhythm: RhythmSettings;
   chordSymbols: ChordSymbolSettings;
+  freePlay: FreePlaySettings;
   /** Show the explanation after every answer (and wait until the player continues). */
   autoExplain: boolean;
   /** Use the computer keyboard as piano (A–K …). Off frees H and L as plain shortcuts. */
@@ -158,6 +171,7 @@ export function defaultSettings(): Settings {
       adaptive: true,
       adaptiveStrength: 2,
     },
+    freePlay: { keyMode: 'auto', key: 'C-major', notation: 'international', pedal: true, hands: true },
     rhythm: { level: 1, bars: 2, bpm: 80, toleranceMs: 70, countIn: 1, sound: true, volume: 70, latencyMs: 0 },
     autoExplain: false,
     computerPiano: true,
@@ -204,6 +218,7 @@ export function sanitize(raw: Record<string, unknown>): Settings {
     keyQuiz: sanitizeKeyQuiz(raw.keyQuiz, d.keyQuiz),
     rhythm: sanitizeRhythm(raw.rhythm, d.rhythm),
     chordSymbols: sanitizeChordSymbols(raw.chordSymbols, d.chordSymbols),
+    freePlay: sanitizeFreePlay(raw.freePlay, d.freePlay),
     autoExplain: bool(raw.autoExplain, d.autoExplain),
     computerPiano: bool(raw.computerPiano, d.computerPiano),
     showNoteNames: bool(raw.showNoteNames, d.showNoteNames),
@@ -325,6 +340,17 @@ function sanitizeChordSymbols(raw: unknown, d: ChordSymbolSettings): ChordSymbol
     retryUntilCorrect: bool(r.retryUntilCorrect, d.retryUntilCorrect),
     adaptive: bool(r.adaptive, d.adaptive),
     adaptiveStrength: int(r.adaptiveStrength, 1, 3, d.adaptiveStrength) as 1 | 2 | 3,
+  };
+}
+
+function sanitizeFreePlay(raw: unknown, d: FreePlaySettings): FreePlaySettings {
+  const r = (raw ?? {}) as Partial<FreePlaySettings>;
+  return {
+    keyMode: oneOf(r.keyMode, ['auto', 'fixed', 'off'], d.keyMode),
+    key: typeof r.key === 'string' && parseKeyId(r.key) ? r.key : d.key,
+    notation: oneOf(r.notation, ['international', 'german'], d.notation),
+    pedal: bool(r.pedal, d.pedal),
+    hands: bool(r.hands, d.hands),
   };
 }
 

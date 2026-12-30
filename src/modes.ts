@@ -1,6 +1,6 @@
 /** All practice modes of the app, in navigation order. See ROADMAP.md. */
 export type PracticeModeId =
-  | 'notes' | 'intervals' | 'chords' | 'chordsymbols' | 'keys'
+  | 'notes' | 'intervals' | 'chords' | 'chordsymbols' | 'keys' | 'freeplay'
   | 'rhythm' | 'progressions' | 'reading' | 'leadsheets' | 'scales' | 'ear' | 'mixed' | 'primavista';
 
 export interface ModeInfo {
@@ -17,6 +17,7 @@ export const MODES: readonly ModeInfo[] = [
   { id: 'chordsymbols', label: 'Akkordsymbole', ready: true },
   { id: 'keys', label: 'Tonarten', ready: true },
   { id: 'rhythm', label: 'Rhythmus', ready: true },
+  { id: 'freeplay', label: 'Freies Spiel', ready: true },
   { id: 'progressions', label: 'Abfolgen', ready: false },
   { id: 'reading', label: 'Vorauslesen', ready: false },
   { id: 'leadsheets', label: 'Leadsheets', ready: false },

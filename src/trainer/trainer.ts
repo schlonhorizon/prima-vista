@@ -132,6 +132,16 @@ export class Trainer {
     if (this.held) this.next();
   }
 
+  /** Stops the practice loop (free playing has no tasks). */
+  pause(): void {
+    window.clearTimeout(this.nextTimer);
+    window.clearTimeout(this.windowTimer);
+    this.task = null;
+    this.matcher = null;
+    this.waiting = false;
+    this.held = false;
+  }
+
   setExercise(exercise: Exercise): void {
     this.exercise = exercise;
     this.next();

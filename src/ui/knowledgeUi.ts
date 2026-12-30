@@ -47,6 +47,15 @@ export class KnowledgeUi {
     });
   }
 
+  /** No task (free playing): only the lesson is available. */
+  clearTask(): void {
+    this.task = null;
+    this.answered = null;
+    this.tipUsed = false;
+    this.hideCard();
+    this.updateButtons();
+  }
+
   /** A new task is on screen. */
   onTask(task: Task): void {
     this.task = task;

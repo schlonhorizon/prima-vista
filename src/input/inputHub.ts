@@ -4,6 +4,24 @@ import type { NoteEvent, NoteListener } from './types';
 export class InputHub {
   private listeners = new Set<NoteListener>();
   private held = new Map<number, number>(); // midi -> number of sources holding it
+  private pedalListeners = new Set<(down: boolean) => void>();
+  private pedal = false;
+
+  /** Sustain pedal (MIDI controller 64). */
+  emitPedal(down: boolean): void {
+    if (down === this.pedal) return;
+    this.pedal = down;
+    this.pedalListeners.forEach((l) => l(down));
+  }
+
+  isPedalDown(): boolean {
+    return this.pedal;
+  }
+
+  onPedal(listener: (down: boolean) => void): () => void {
+    this.pedalListeners.add(listener);
+    return () => this.pedalListeners.delete(listener);
+  }
 
   emit(event: NoteEvent): void {
     const count = this.held.get(event.midi) ?? 0;
