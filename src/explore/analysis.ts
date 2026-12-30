@@ -46,6 +46,13 @@ export interface KeyEstimate {
  * played recently) with the Krumhansl–Schmuckler method. Null without enough material.
  */
 export function estimateKey(weights: readonly number[]): KeyEstimate | null {
+  const ranked = rankKeys(weights);
+  if (!ranked) return null;
+  return { key: ranked[0].key, confidence: Math.max(0, Math.min(1, (ranked[0].r - ranked[1].r) * 4)) };
+}
+
+/** All 24 keys ranked by correlation with the profile (null without enough material). */
+export function rankKeys(weights: readonly number[]): { key: Key; r: number }[] | null {
   const total = weights.reduce((s, w) => s + w, 0);
   if (total < 6 || weights.filter((w) => w > 0).length < 4) return null;
   const scored: { key: Key; r: number }[] = [];
@@ -54,8 +61,7 @@ export function estimateKey(weights: readonly number[]): KeyEstimate | null {
     scored.push({ key: keyForChroma(pc, 'major'), r: correlation(rotated, MAJOR_PROFILE) });
     scored.push({ key: keyForChroma(pc, 'minor'), r: correlation(rotated, MINOR_PROFILE) });
   }
-  scored.sort((a, b) => b.r - a.r);
-  return { key: scored[0].key, confidence: Math.max(0, Math.min(1, (scored[0].r - scored[1].r) * 4)) };
+  return scored.sort((a, b) => b.r - a.r);
 }
 
 // --- harmonic function ----------------------------------------------------
@@ -194,7 +200,8 @@ export function analyzePart(midis: readonly number[], notation: SymbolNotation, 
   return { notes, summary, readings, interval: intervalName };
 }
 
-function voicingText(sorted: readonly number[], reading: ChordReading): string[] {
+/** Voicing description: bass tone, close/open position, missing fifth, doublings. */
+export function voicingText(sorted: readonly number[], reading: ChordReading): string[] {
   const out: string[] = [];
   const bassDegree = reading.degrees[0];
   const names: Record<string, string> = { '1': 'Grundton', '3': 'Terz', '♭3': 'Terz', '5': 'Quinte', '♭5': 'Quinte', '♯5': 'Quinte', '7': 'Septime', '♭7': 'Septime' };

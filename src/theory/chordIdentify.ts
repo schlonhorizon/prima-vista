@@ -28,8 +28,13 @@ const EXTRA_TYPES: readonly ChordSymbolType[] = [
   { id: 'maj7s11', level: 0, suffix: 'maj7♯11', name: 'Major 7 ♯11', intervals: ['P1', 'M3', 'P5', 'M7', 'A11'], optional: ['P5'] },
 ];
 
+/** Seventh chords are often played as shell voicings (1–3–7): their perfect fifth may be missing. */
+const FIFTH_OPTIONAL = new Set(['7', 'maj7', 'm7', 'mmaj7']);
+
 export const IDENTIFY_TYPES: readonly ChordSymbolType[] = [
-  ...CHORD_SYMBOL_TYPES.filter((t) => !t.bassInterval),
+  ...CHORD_SYMBOL_TYPES.filter((t) => !t.bassInterval).map((t) =>
+    FIFTH_OPTIONAL.has(t.id) && !t.optional.includes('P5') ? { ...t, optional: [...t.optional, 'P5'] } : t,
+  ),
   ...EXTRA_TYPES,
 ];
 
@@ -70,21 +75,48 @@ export function spellPitchClass(pc: number, key: Key | null): PitchClass {
  * classes), best first. A reading needs every non-optional tone of the type and
  * nothing outside it; the root in the bass is strongly preferred.
  */
+/** Semitones of each type's intervals (all / required / optional), computed once. */
+const TYPE_STEPS = new Map<ChordSymbolType, { all: number[]; required: number[]; optional: number[] }>();
+function typeSteps(type: ChordSymbolType) {
+  let s = TYPE_STEPS.get(type);
+  if (!s) {
+    const semis = (id: string) => semitones(interval(id)) % 12;
+    s = {
+      all: type.intervals.map(semis),
+      required: type.intervals.filter((id) => !type.optional.includes(id)).map(semis),
+      optional: type.optional.map(semis),
+    };
+    TYPE_STEPS.set(type, s);
+  }
+  return s;
+}
+
+/**
+ * All chord readings of the sounding notes (at least three different pitch
+ * classes), best first. A reading needs every non-optional tone of the type and
+ * nothing outside it; the root in the bass is strongly preferred.
+ */
 export function identifyChord(midis: readonly number[], notation: SymbolNotation, key: Key | null = null): ChordReading[] {
   const sorted = [...midis].sort((a, b) => a - b);
   const pcs = new Set(sorted.map(pcOf));
   if (pcs.size < 3) return [];
   const bassPc = pcOf(sorted[0]);
+  let mask = 0;
+  for (const p of pcs) mask |= 1 << p;
   const readings: ChordReading[] = [];
   for (let r = 0; r < 12; r++) {
     for (const type of IDENTIFY_TYPES) {
-      const steps = type.intervals.map((id) => (r + semitones(interval(id))) % 12);
-      const required = type.intervals.filter((id) => !type.optional.includes(id)).map((id) => (r + semitones(interval(id))) % 12);
-      if (![...pcs].every((p) => steps.includes(p)) || !required.every((p) => pcs.has(p))) continue;
+      const st = typeSteps(type);
+      let allMask = 0;
+      for (const x of st.all) allMask |= 1 << ((r + x) % 12);
+      if (mask & ~allMask) continue; // a sounding tone outside the chord
+      let ok = true;
+      for (const x of st.required) if (!(mask & (1 << ((r + x) % 12)))) ok = false;
+      if (!ok) continue;
       const root = spellPitchClass(r, key);
       const tones = chordSymbolTones(root, type);
       const toneOf = (pc: number) => tones.find((t) => chroma(t.pc) === pc);
-      const missingOptional = type.optional.some((id) => !pcs.has((r + semitones(interval(id))) % 12));
+      const missingOptional = st.optional.some((x) => !(mask & (1 << ((r + x) % 12))));
       const rootInBass = bassPc === r;
       const bassTone = toneOf(bassPc)!.pc;
       const score =

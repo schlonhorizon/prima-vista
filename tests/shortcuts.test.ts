@@ -23,6 +23,8 @@ describe('shortcuts', () => {
     expect(matches(ev('KeyN', 'N', true), 'tip')).toBe(false);
     expect(matches(ev('Minus', '?', true), 'help')).toBe(true); // German layout: Shift+ß
     expect(matches(ev('NumpadEnter'), 'next')).toBe(true);
+    expect(matches(ev('KeyR'), 'record')).toBe(true);
+    expect(matches(ev('Comma'), 'marker')).toBe(true);
     const ids: ShortcutId[] = ['tip', 'explain', 'lesson', 'skip'];
     expect(ids.map((id) => SHORTCUTS[id].display)).toEqual(['N', 'M', 'B', '→']);
   });

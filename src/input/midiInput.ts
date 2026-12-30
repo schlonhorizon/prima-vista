@@ -30,6 +30,15 @@ export class MidiInput {
     this.refresh();
   }
 
+  /** Connected MIDI outputs (for playing recordings back to the keyboard). */
+  outputs(): MIDIOutput[] {
+    const list: MIDIOutput[] = [];
+    this.access?.outputs.forEach((o) => {
+      if (o.state === 'connected') list.push(o);
+    });
+    return list;
+  }
+
   getStatus(): MidiStatus {
     return this.status;
   }
@@ -53,8 +62,13 @@ export class MidiInput {
 
   private handleMessage = (event: MIDIMessageEvent): void => {
     const data = event.data;
-    if (!data || data.length < 3) return;
+    if (!data || data.length < 2) return;
     const command = data[0] & 0xf0;
+    if (command === 0xc0) {
+      this.hub.emitControl({ type: 'program', value: data[1], channel: data[0] & 0x0f, time: event.timeStamp || performance.now() });
+      return;
+    }
+    if (data.length < 3) return;
     const midi = data[1];
     const velocity = data[2];
     const time = event.timeStamp || performance.now();
@@ -63,9 +77,11 @@ export class MidiInput {
       this.hub.emit({ type: 'on', midi, velocity, time, source: 'midi', channel });
     } else if (command === 0x80 || (command === 0x90 && velocity === 0)) {
       this.hub.emit({ type: 'off', midi, velocity: 0, time, source: 'midi', channel });
-    } else if (command === 0xb0 && midi === 64) {
-      // Control change 64 = sustain pedal (data[1] is the controller number here).
-      this.hub.emitPedal(velocity >= 64);
+    } else if (command === 0xb0) {
+      // Control change: data[1] = controller (64 = sustain pedal), data[2] = value.
+      this.hub.emitControl({ type: 'cc', controller: data[1], value: data[2], channel, time });
+    } else if (command === 0xe0) {
+      this.hub.emitControl({ type: 'pitchbend', value: ((data[2] << 7) | data[1]) - 8192, channel, time });
     }
   };
 

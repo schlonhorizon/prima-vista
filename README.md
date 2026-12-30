@@ -24,6 +24,12 @@ Modi:
   Deutungen und Slash-Akkorden), Formel, Lage, Spannweite, passende Tonleitern, Stufe und
   Funktion in der (erkannten oder festen) Tonart, linke und rechte Hand getrennt (sicher per
   MIDI-Kanal bei Split, sonst geschätzt) und einen Verlauf der Akkorde. Das Pedal hält Töne.
+- **Aufnahme und Export (im freien Spiel):** freies Spiel aufnehmen (R starten/stoppen, „,“ für
+  Marker mit Notiz), optional ab der ersten Note, Auto-Stopp nach Stille und mit Metronom.
+  Aufnahmen bleiben lokal im Browser (IndexedDB) und überstehen ein Neuladen während der Aufnahme.
+  Wiedergabe über den MIDI-Ausgang (zurück ans Keyboard) oder einen einfachen Klavierklang.
+  Export als MIDI-Datei (z. B. für Logic Pro), JSON mit allen Rohdaten und Markdown-Zusammenfassung
+  für die Analyse im KI-Chat (inkl. „Zusammenfassung kopieren“), einzeln oder als ZIP.
 - **Tonarten:** Vorzeichnung erkennen, Dur- und parallele Moll-Tonart per Button wählen;
   Quintenzirkel als ausblendbare Hilfe, der nach der Antwort die Lösung hervorhebt.
 

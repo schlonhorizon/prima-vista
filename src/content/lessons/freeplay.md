@@ -48,3 +48,16 @@ Hältst du einen Akkord einen Moment, landet er im **Verlauf** – mit Stufe, we
 ## Pedal
 
 Mit dem **Sustain-Pedal** gehaltene Töne zählen mit, solange es gedrückt ist – wie beim echten Klang. In den Einstellungen lässt sich das abschalten.
+
+## Aufnehmen und analysieren
+
+Mit **R** (oder dem Button im Bereich „Aufnahme“) nimmst du dein Spiel auf – auf Wunsch erst ab der ersten Note und mit automatischem Stopp nach einer Pause. Mit dem **Komma** setzt du Marker, etwa „hier unsicher“ oder „neuer Teil“. Läuft das **Metronom** mit, misst die App später, wie genau du im Takt bist.
+
+Unter „Angaben zur Aufnahme“ trägst du ein, was du gespielt hast und was du wissen möchtest („Wirkt meine linke Hand eintönig?“). Nach der Aufnahme kannst du sie anhören – über dein Keyboard oder einen einfachen Klavierklang – und exportieren:
+
+- **Zusammenfassung kopieren:** ein kompakter Text mit Kennzahlen, Akkordfolgen und deinen Fragen, gedacht zum Einfügen in einen KI-Chat.
+- **JSON:** alle Rohdaten für eine genaue Analyse.
+- **MIDI:** zum Öffnen in Logic Pro oder einem anderen Programm.
+
+Die Aufnahmen bleiben in deinem Browser. Nichts verlässt das Gerät, außer du exportierst es.
+

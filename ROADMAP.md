@@ -23,6 +23,7 @@ Klaviersystem/Violin-/Bassschlüssel, Tonumfang-Presets und Lagen-Gewichtung.
 | 5    | Rhythmus (Timing-, Audio-Engine)   | fertig        |
 | 5a   | Akkordsymbole (Tonklassen, adaptiv) | fertig       |
 | 5b   | Freies Spiel (Live-Analyse)        | fertig        |
+| 5c   | Aufnahme und Export zur Analyse    | fertig        |
 | 6    | Adaptive Logik                     | begonnen (Baustein in 5a) |
 | 7    | Abfolgen (Progressionen, Phrasen)  | geplant       |
 | 8    | Vorauslesen, beide Hände           | geplant       |
@@ -77,7 +78,10 @@ src/
   ui/          App-Shell, Modus-Navigation, Tastatur, Antwort-Panels, Statistik-Tabelle
   rhythm/      Rhythmus: Notenwerte, Muster-Katalog, Generator, Zählsilben, Auswertung
   timing/      Timing-Engine: Transport, Metronom, Latenz-Kalibrierung
-  audio/       Audio-Engine per Web Audio (synthetisch)
+  audio/       Audio-Engine per Web Audio (synthetisch: Klick, einfacher Klavierklang)
+  explore/     Live-Analyse des freien Spiels (Akkord, Hände, Tonart, Funktion)
+  recording/   Aufnahme: Recorder, IndexedDB-Speicher, Auswertung, Kennzahlen, Export
+               (MIDI, JSON, Markdown, ZIP), Wiedergabe
   passages/    (Teil 7+) Generator für Notenpassagen
 ```
 
@@ -288,7 +292,65 @@ Keine Aufgabe, keine Wertung: Die App zeigt live, was gerade klingt.
 Ideen für später: Akkordfolge als Notenblatt/Leadsheet exportieren, Kadenzen erkennen
 (ii–V–I, Quintfall), Melodie-Analyse der rechten Hand (Akkordton/Durchgang/Vorhalt),
 Anschlagstärke und Timing-Gleichmaß, Voicing-Vorschläge („so klingt Cmaj9 offener“),
-Akkordskala/Avoid-Notes für Improvisation, Aufnahme und Wiedergabe.
+Akkordskala/Avoid-Notes für Improvisation. (Aufnahme und Wiedergabe: siehe Teil 5c.)
+
+## Teil 5c: Aufnahme und Export zur Analyse ✔
+
+Freies Spiel (Lieder, Begleitung zum Gesang, Improvisation) aufnehmen und so exportieren, dass ein
+KI-Modell ohne weiteren Kontext Muster, Gewohnheiten, Stärken und Verbesserungen erkennen kann.
+
+- **Aufnahme** (`recording/recorder.ts`, reine Logik ohne Timer): alle MIDI-Ereignisse mit dem
+  Original-Zeitstempel (performance.now, auf 0,01 ms) – Note an/aus mit Anschlagstärke und Kanal,
+  alle Controller (CC 64 Sustain u. a.), Pitchbend, Programmwechsel; auch Computer- und
+  Bildschirmtastatur (Quelle wird mitgespeichert). Optional Start mit der ersten Note (vorher
+  gedrücktes Pedal gilt ab 0) und Auto-Stopp nach einstellbarer Stille (Ende = 1 s nach der letzten
+  Aktivität). Gehaltene Töne und Pedal werden am Ende gelöst. Marker per „,“ oder Button, mit Notiz
+  (vorab oder nachträglich). R startet/stoppt (R ist keine Klaviertaste: zwischen E und F liegt keine
+  schwarze Taste). Die Live-Erkennung läuft während der Aufnahme normal weiter; die Aufnahme läuft
+  auch beim Moduswechsel weiter (Anzeige im Kopf).
+- **Metronom** im Aufnahmebereich (Tempo, Schläge pro Takt, Klick hörbar oder nur Puls): Abschnitte
+  mit Tempo und Zeit der ersten Zählzeit werden gespeichert → Schlag-/Taktposition jedes Ereignisses,
+  Timing-Abweichung vom Achtelraster, Takte in Logic.
+- **Speicher** (`recording/store.ts`): IndexedDB (`summaries`, `recordings`, `drafts`, `chunks`).
+  Während der Aufnahme jede Sekunde ein Checkpoint (neue Ereignisse als Chunk + Entwurf mit
+  Kontext/Markern/Metronom), beim Verlassen der Seite zusätzlich. Nach einem Neuladen wird die
+  unterbrochene Aufnahme automatisch wiederhergestellt (höchstens die letzte Sekunde fehlt).
+- **Verwaltung:** Liste mit Datum, Dauer, Notenzahl, Art; Detailansicht mit Kontextfeldern (Titel =
+  Umbenennen, Art, Stück/Song, Tonart, „was ich dabei gemacht habe“, Fragen an die Analyse) – vor,
+  während und nach der Aufnahme; Löschen mit Bestätigung.
+- **Wiedergabe** (`recording/player.ts`, Look-ahead-Scheduler): per MIDI-Ausgang zurück ans Keyboard
+  (mit Zeitstempeln an `send`, Pedal als CC 64; Programmwechsel werden nicht gesendet; beim Stopp
+  Note-offs, Pedal auf, „All Notes Off“) oder mit einem einfachen synthetischen Klavierklang (Pedal
+  verlängert die Töne). Position per Schieberegler; die Live-Erkennung zeigt bei der Wiedergabe mit.
+- **Auswertung** (`recording/timeline.ts`, `metrics.ts`) mit denselben Funktionen wie die
+  Live-Erkennung: Noten gepaart und mit Pedal verlängert; Hände per MIDI-Kanal (Split) oder
+  geschätzt (Lücke im weiten Griff, sonst letzter Trennpunkt); Akkorde aus klingenden Tönen – wenn
+  sie keinen Akkord ergeben, ohne die oberste Note (Melodie über Begleitung), dann die linke Hand;
+  Akkord ab 0,3 s, gleicher Akkord innerhalb 1 s zählt einmal. Septakkorde dürfen ohne Quinte
+  gespielt werden (Shell-Voicings, gilt auch live). Tonart über die ganze Aufnahme mit Alternativen
+  und Abschnitten mit anderer Tonart; Stufen nach angegebener oder sicher geschätzter Tonart.
+  Kennzahlen: Dauer, Noten, Tonumfang je Hand, Anschlagstärke (Verteilung pp–ff, ohne
+  Computertastatur), Pedal (Anzahl, Anteil, Haltedauer), Notendichte über die Zeit, Tempo
+  (mit Metronom: Abweichung vom Raster; ohne: grobe Autokorrelations-Schätzung je 20 s), Akkord-
+  Häufigkeit mit Voicings, häufigste 2er- bis 4er-Folgen (Wiederholungen zusammengefasst).
+- **Export** (`recording/exportData.ts`, `midiFile.ts`, `zip.ts`), einzeln oder als ZIP:
+  - Standard-MIDI-Datei, Format 1, 960 PPQ: Spur 1 mit Titel, Tempo, Taktart, Markern; je
+    MIDI-Kanal eine Spur (bei Split „Linke Hand“/„Rechte Hand“). Mit Metronom liegen die Schläge auf
+    Vierteln (Takte stimmen in Logic), sonst 120 bpm mit exaktem Timing.
+  - JSON (Format `prima-vista-recording`, `formatVersion` 1) mit Erklärtext und Feldbeschreibung,
+    Kontext, Metronom, allen Ereignissen (ms, ggf. Schlag/Takt, deutscher Notenname, MIDI-Nummer,
+    Anschlag, Kanal, Hand, Quelle), gepaarten Noten, Pedal, Akkorden, Tonart, Markern, Kennzahlen.
+  - Markdown für den KI-Chat: zuerst ein Absatz für die KI (was die Daten sind, wie sie entstehen,
+    Grenzen: kein Audio/Gesang, Handzuordnung/Akkorde/Tonart/Tempo abgeleitet), dann Kontext und
+    Fragen, Kennzahlen, Tonart, Akkord-Zeitleiste (gekürzt ab 160 Akkorden), Häufigkeiten,
+    Folgen (mit Stufen), Marker – kompakt, Details im JSON. Button „Zusammenfassung kopieren“.
+- **Qualität:** Tests für Aufzeichnung, MIDI-Round-Trip (Datei wieder einlesen und vergleichen),
+  Kennzahlen, Tempo, Akkordfolgen, Export, ZIP, Speicher und Wiederherstellung (fake-indexeddb)
+  sowie eine 30-Minuten-Aufnahme (Auswertung in deutlich unter 5 s).
+- Wissensebene: Abschnitt „Aufnehmen und analysieren“ in der Lektion „Freies Spiel“.
+
+Ideen für später: Aufnahme als Notenbild (Quantisierung), Vergleich mehrerer Aufnahmen desselben
+Stücks (Fortschritt), Übe-Tagebuch, Export direkt als Lektions-Aufgabe („spiel diese Stelle nach“).
 
 ## Teil 6: Adaptive Logik (geplant)
 

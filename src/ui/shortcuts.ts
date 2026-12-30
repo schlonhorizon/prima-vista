@@ -1,7 +1,8 @@
 /**
  * Keyboard shortcuts of the app. None of them uses a key of the computer piano
  * (A–Ä, W–P, Y/X): the knowledge keys sit together on the lower right row (B N M),
- * flow keys are arrows/Enter/Esc, and ? opens the overview.
+ * flow keys are arrows/Enter/Esc, ? opens the overview. Recording uses R (no piano
+ * key: there is no black key between E and F) and the comma for markers.
  */
 export interface Shortcut {
   /** KeyboardEvent.code, or null if matched by `key`. */
@@ -21,6 +22,8 @@ export const SHORTCUTS = {
   next: { code: 'Enter', display: 'Enter', description: 'Weiter, wenn eine Erklärung offen ist' },
   close: { code: 'Escape', display: 'Esc', description: 'Karte, Lektion oder Übersicht schließen' },
   help: { code: null, key: '?', display: '?', description: 'Diese Übersicht' },
+  record: { code: 'KeyR', display: 'R', description: 'Aufnahme starten / stoppen (Freies Spiel)' },
+  marker: { code: 'Comma', display: ',', description: 'Marker in der laufenden Aufnahme setzen' },
   confirm: { code: 'Space', display: 'Leertaste', description: 'Auswahl auf der Bildschirmtastatur bestätigen; im Rhythmus-Modus tippen' },
 } as const satisfies Record<string, Shortcut>;
 

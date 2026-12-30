@@ -23,7 +23,12 @@
           <p class="tagline">Notenlesen am Klavier</p>
         </div>
       </div>
-      <div id="midi-status" class="midi-status" role="status"></div>
+      <div class="masthead-status">
+        <span class="rec-indicator" id="rec-indicator" hidden title="Aufnahme läuft">
+          <span class="rec-dot" aria-hidden="true"></span><span id="rec-indicator-time">0:00</span>
+        </span>
+        <div id="midi-status" class="midi-status" role="status"></div>
+      </div>
     </header>
     <div class="brass-rule" aria-hidden="true"><span></span></div>
     <nav class="modes" id="modes" aria-label="Übungsmodus"></nav>
@@ -69,6 +74,82 @@
           <button type="button" class="quiet" id="lesson-button">Lektion <kbd data-shortcut="lesson"></kbd></button>
           <button type="button" class="quiet" id="skip-button">Überspringen <kbd data-shortcut="skip"></kbd></button>
           <button type="button" class="quiet" id="shortcuts-button" aria-label="Tastenkürzel anzeigen">Tastenkürzel <kbd data-shortcut="help"></kbd></button>
+        </div>
+      </section>
+
+      <section class="card rec-card" id="recording-card" hidden aria-labelledby="rec-heading">
+        <h2 class="rec-heading" id="rec-heading">Aufnahme</h2>
+        <div class="rec-head">
+          <button type="button" class="rec-toggle" id="rec-toggle" aria-pressed="false">
+            <span class="rec-dot" aria-hidden="true"></span><span id="rec-toggle-label">Aufnahme starten</span>
+            <kbd data-shortcut="record"></kbd>
+          </button>
+          <span class="rec-time" id="rec-time">0:00</span>
+          <span class="rec-status" id="rec-status" role="status"></span>
+        </div>
+        <div class="rec-marker-row">
+          <button type="button" id="rec-marker" disabled>Marker setzen <kbd data-shortcut="marker"></kbd></button>
+          <input type="text" class="rec-input" id="rec-marker-note" maxlength="120"
+            placeholder="Notiz für den nächsten Marker (optional), z. B. „hier unsicher“" aria-label="Notiz für den nächsten Marker" />
+        </div>
+        <ol class="rec-markers" id="rec-markers" hidden></ol>
+        <div class="rec-options">
+          <label class="check"><input type="checkbox" id="rec-first-note" /> Start mit der ersten Note</label>
+          <label class="check">
+            <input type="checkbox" id="rec-autostop" /> Auto-Stopp nach
+            <input type="number" class="rec-number" id="rec-autostop-s" min="3" max="600" step="1" aria-label="Sekunden Stille" /> s Stille
+          </label>
+          <span class="rec-metronome">
+            <button type="button" id="rec-metro-toggle" aria-pressed="false">
+              <span class="metronome-dot" id="rec-metro-dot" aria-hidden="true"></span> Metronom
+            </button>
+            <input type="number" class="rec-number" id="rec-bpm" min="30" max="260" step="1" aria-label="Tempo in bpm" /> bpm
+            <select class="rec-select" id="rec-meter" aria-label="Schläge pro Takt">
+              <option value="2">2er-Takt</option>
+              <option value="3">3er-Takt</option>
+              <option value="4">4er-Takt</option>
+              <option value="5">5er-Takt</option>
+              <option value="6">6er-Takt</option>
+              <option value="7">7er-Takt</option>
+            </select>
+            <label class="check"><input type="checkbox" id="rec-click" /> Klick hörbar</label>
+          </span>
+        </div>
+        <details class="rec-details" id="rec-draft">
+          <summary>Angaben zur nächsten Aufnahme <span class="rec-summary-hint">optional · Titel, Art, Stück, Tonart, Fragen an die Analyse</span></summary>
+          <div class="rec-form" id="rec-draft-form"></div>
+        </details>
+        <div class="rec-library">
+          <h3 class="rec-subtitle">Meine Aufnahmen</h3>
+          <p class="rec-privacy">Gespeichert nur in diesem Browser. Nichts verlässt das Gerät, außer du exportierst.</p>
+          <p class="rec-empty" id="rec-empty">Noch keine Aufnahmen.</p>
+          <ul class="rec-list" id="rec-list"></ul>
+        </div>
+        <div class="rec-detail" id="rec-detail" hidden>
+          <header class="rec-detail-head">
+            <div>
+              <h3 id="rec-detail-title"></h3>
+              <p class="rec-detail-sub" id="rec-detail-sub"></p>
+            </div>
+            <button type="button" class="close" id="rec-detail-close" aria-label="Details schließen">×</button>
+          </header>
+          <div class="rec-player">
+            <button type="button" class="primary" id="rec-play">Abspielen</button>
+            <select class="rec-select" id="rec-output" aria-label="Wiedergabe über"></select>
+            <input type="range" id="rec-seek" min="0" max="1000" value="0" aria-label="Position" />
+            <span class="rec-pos" id="rec-pos">0:00 / 0:00</span>
+          </div>
+          <div class="rec-form" id="rec-detail-form"></div>
+          <div class="rec-export">
+            <span class="rec-export-label">Export zur Analyse</span>
+            <button type="button" class="primary" id="rec-copy">Zusammenfassung kopieren</button>
+            <button type="button" id="rec-dl-md">Markdown</button>
+            <button type="button" id="rec-dl-json">JSON</button>
+            <button type="button" id="rec-dl-mid">MIDI</button>
+            <button type="button" id="rec-dl-zip">Alles als ZIP</button>
+            <p class="rec-export-status" id="rec-export-status" role="status"></p>
+          </div>
+          <button type="button" class="danger" id="rec-delete">Aufnahme löschen</button>
         </div>
       </section>
 
