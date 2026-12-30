@@ -36,6 +36,19 @@
           <p id="feedback" class="feedback"></p>
           <p id="feedback-detail" class="feedback-detail"></p>
         </div>
+        <div class="freeplay-panel" id="freeplay-panel" hidden>
+          <p class="fp-hint" id="fp-hint">Spiel einfach los – hier steht, was du spielst.</p>
+          <p class="fp-chord" id="fp-chord" aria-live="polite"></p>
+          <p class="fp-alternatives" id="fp-alternatives"></p>
+          <dl class="fp-facts" id="fp-facts"></dl>
+          <div class="fp-hands" id="fp-hands" hidden></div>
+          <p class="fp-key"><span id="fp-key"></span> <span class="fp-pedal" id="fp-pedal" hidden>Pedal</span></p>
+          <div class="fp-history-wrap" id="fp-history-wrap" hidden>
+            <span class="fp-history-title">Verlauf</span>
+            <div class="fp-history" id="fp-history"></div>
+            <button type="button" class="quiet" id="fp-clear">leeren</button>
+          </div>
+        </div>
         <div class="chord-result" id="chord-result" hidden>
           <dl class="chord-facts">
             <div><dt>Töne</dt><dd id="chord-tones"></dd></div>
@@ -88,7 +101,7 @@
         <div id="circle" class="circle"></div>
       </section>
 
-      <section class="session" aria-label="Aktuelle Sitzung">
+      <section class="session" id="session" aria-label="Aktuelle Sitzung">
         <div class="metric"><span class="metric-value" id="m-correct">0</span><span class="metric-label">Richtig</span></div>
         <div class="metric"><span class="metric-value" id="m-wrong">0</span><span class="metric-label">Falsch</span></div>
         <div class="metric"><span class="metric-value" id="m-rate">–</span><span class="metric-label">Quote</span></div>
@@ -238,6 +251,31 @@
             <label class="check"><input type="checkbox" name="symbolUnlockAll" /> Alle Level freischalten</label>
             <p class="hint full" id="symbol-level-info"></p>
           </fieldset>
+          <fieldset data-modes="freeplay">
+            <legend>Freies Spiel</legend>
+            <label>
+              Tonart für Stufen und Funktionen
+              <select name="fpKeyMode">
+                <option value="auto">automatisch erkennen</option>
+                <option value="fixed">fest</option>
+                <option value="off">aus</option>
+              </select>
+            </label>
+            <label>Feste Tonart <select name="fpKey"></select></label>
+            <label>
+              Schreibweise
+              <select name="fpNotation">
+                <option value="international">international (B, B♭)</option>
+                <option value="german">deutsch (H, B)</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" name="fpPedal" /> Mit Pedal gehaltene Töne mitzählen</label>
+            <label class="check"><input type="checkbox" name="fpHands" /> Linke und rechte Hand getrennt zeigen</label>
+            <p class="hint full">
+              Teilt dein Keyboard die Tastatur in zwei Zonen auf verschiedenen MIDI-Kanälen (Split), erkennt die
+              App die Hände sicher. Sonst schätzt sie sie, wenn der Griff für eine Hand zu weit ist.
+            </p>
+          </fieldset>
           <fieldset data-modes="keys">
             <legend>Tonarten erkennen</legend>
             <label>Vorzeichnungen bis <select name="quizMaxAccidentals"></select></label>
@@ -296,9 +334,9 @@
           </fieldset>
           <fieldset>
             <legend>Eingabe und Anzeige</legend>
-            <label class="check" data-modes="notes intervals chords chordsymbols rhythm"><input type="checkbox" name="computerPiano" /> Computertastatur als Klavier</label>
-            <label class="check" data-modes="notes intervals chords chordsymbols"><input type="checkbox" name="showNoteNames" /> Notennamen auf den Tasten</label>
-            <label class="check" data-modes="notes intervals chords chordsymbols"><input type="checkbox" name="showComputerKeys" /> Computertasten auf den Tasten</label>
+            <label class="check" data-modes="notes intervals chords chordsymbols rhythm freeplay"><input type="checkbox" name="computerPiano" /> Computertastatur als Klavier</label>
+            <label class="check" data-modes="notes intervals chords chordsymbols freeplay"><input type="checkbox" name="showNoteNames" /> Notennamen auf den Tasten</label>
+            <label class="check" data-modes="notes intervals chords chordsymbols freeplay"><input type="checkbox" name="showComputerKeys" /> Computertasten auf den Tasten</label>
             <label class="check" data-modes="intervals chords chordsymbols">
               <input type="checkbox" name="selectionMode" /> Bildschirmtastatur: Töne auswählen und bestätigen
             </label>
@@ -318,7 +356,7 @@
         </form>
       </details>
 
-      <details class="card panel">
+      <details class="card panel" id="stats-panel">
         <summary>Statistik</summary>
         <div id="stats-groups" class="stats-groups"></div>
         <button type="button" id="reset-stats" class="danger">Statistik zurücksetzen</button>

@@ -83,6 +83,13 @@ export class SettingsForm {
     this.input('symbolStrict').checked = s.chordSymbols.strict;
     this.input('symbolRetry').checked = s.chordSymbols.retryUntilCorrect;
     this.input('symbolUnlockAll').checked = s.chordSymbols.unlockAll;
+    this.select('fpKeyMode').value = s.freePlay.keyMode;
+    this.select('fpKey').value = s.freePlay.key;
+    this.select('fpNotation').value = s.freePlay.notation;
+    this.input('fpPedal').checked = s.freePlay.pedal;
+    this.input('fpHands').checked = s.freePlay.hands;
+    this.select('fpKey').closest('label')!.classList.toggle('disabled', s.freePlay.keyMode !== 'fixed');
+    this.select('fpKey').disabled = s.freePlay.keyMode !== 'fixed';
     this.select('rhythmLevel').value = String(s.rhythm.level);
     this.select('rhythmBars').value = String(s.rhythm.bars);
     this.input('rhythmBpm').value = String(s.rhythm.bpm);
@@ -206,6 +213,13 @@ export class SettingsForm {
         allowed,
       },
       chords: { kinds: this.select('chordKinds').value as ChordSettings['kinds'], inversions, degrees },
+      freePlay: {
+        keyMode: this.select('fpKeyMode').value as 'auto' | 'fixed' | 'off',
+        key: this.select('fpKey').value,
+        notation: this.select('fpNotation').value as 'international' | 'german',
+        pedal: this.input('fpPedal').checked,
+        hands: this.input('fpHands').checked,
+      },
       chordSymbols: {
         level: Number(this.select('symbolLevel').value),
         unlockAll: this.input('symbolUnlockAll').checked,
@@ -242,6 +256,7 @@ export class SettingsForm {
     });
     this.updateRangeInfo();
     this.updateRangeVisibility();
+    this.select('fpKey').disabled = this.select('fpKeyMode').value !== 'fixed';
   }
 
   private fillStaticOptions(): void {
@@ -262,6 +277,7 @@ export class SettingsForm {
     minor.label = 'Moll';
     minor.append(...keyOptions('minor'));
     this.select('keyChoice').replaceChildren(new Option('Zufällig', RANDOM_KEY), major, minor);
+    this.select('fpKey').replaceChildren(major.cloneNode(true), minor.cloneNode(true));
     for (const name of ['maxAccidentals', 'quizMaxAccidentals']) {
       this.select(name).replaceChildren(
         ...Array.from({ length: 8 }, (_, n) => new Option(n === 0 ? 'ohne Vorzeichen' : `${n} Vorzeichen`, String(n))),

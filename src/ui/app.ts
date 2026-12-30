@@ -25,6 +25,7 @@ import { KNOWLEDGE } from '../knowledge/providers';
 import { KeyQuizPanel } from './keyQuizPanel';
 import { ChordSymbolView } from './chordSymbolView';
 import { KnowledgeUi } from './knowledgeUi';
+import { FreePlayView } from './freePlayView';
 import { RhythmUi } from './rhythmUi';
 import { OnScreenKeyboard } from './onScreenKeyboard';
 import { SettingsForm } from './settingsForm';
@@ -72,6 +73,7 @@ export class App {
   private keyQuiz!: KeyQuizPanel;
   private knowledge!: KnowledgeUi;
   private rhythm!: RhythmUi;
+  private freePlay!: FreePlayView;
   private audio = new AudioEngine();
   private chordView = new ChordSymbolView();
   private symbolLevelBefore = 1;
@@ -164,13 +166,14 @@ export class App {
     }
     this.setupSelection();
     this.setupShortcuts();
+    this.freePlay = new FreePlayView(this.hub, () => this.settings.freePlay);
     this.rhythm = new RhythmUi(this.hub, this.audio, this.trainer, () => this.settings.rhythm, (latencyMs) =>
       this.commit({ ...this.settings, rhythm: { ...this.settings.rhythm, latencyMs } }),
     );
     this.knowledge = new KnowledgeUi({
       trainer: this.trainer,
       autoExplain: () => this.settings.autoExplain,
-      currentLesson: () => KNOWLEDGE[this.exercise().id]?.lesson ?? null,
+      currentLesson: () => (this.isFreePlay() ? 'lessons/freeplay' : (KNOWLEDGE[this.exercise().id]?.lesson ?? null)),
     });
     this.keyQuiz = new KeyQuizPanel(
       $('key-quiz'),
@@ -196,16 +199,44 @@ export class App {
     this.renderModes();
     this.applySettings();
     this.renderSession();
-    this.trainer.next();
+    if (this.isFreePlay()) this.enterFreePlay();
+    else this.trainer.next();
 
     let lastWidth = window.innerWidth;
     window.addEventListener('resize', () => {
       if (window.innerWidth === lastWidth) return;
       lastWidth = window.innerWidth;
       const task = this.trainer.currentTask();
-      if (task?.info?.kind === 'rhythm') this.rhythm.redraw();
+      if (this.isFreePlay()) this.freePlay.refresh();
+      else if (task?.info?.kind === 'rhythm') this.rhythm.redraw();
       else if (task) this.staff.render(task.layout, task.steps, 'none', task.key);
     });
+  }
+
+  private isFreePlay(): boolean {
+    return this.settings.practice === 'freeplay';
+  }
+
+  /** Free playing: no tasks – the trainer pauses, the live analysis takes the sheet. */
+  private enterFreePlay(): void {
+    this.trainer.pause();
+    this.rhythm.show(null);
+    this.knowledge.clearTask();
+    this.keyboard.setSelectionMode(false);
+    for (const id of ['rhythm-card', 'key-quiz', 'chord-result', 'selection-bar', 'session', 'stats-panel']) $(id).hidden = true;
+    $('keyboard-card').hidden = false;
+    $('task-caption').textContent = '';
+    this.feedbackEl.textContent = '';
+    this.detailEl.textContent = '';
+    $('skip-button').hidden = true;
+    this.freePlay.show();
+  }
+
+  private leaveFreePlay(): void {
+    this.freePlay.hide();
+    $('session').hidden = false;
+    $('stats-panel').hidden = false;
+    $('skip-button').hidden = false;
   }
 
   private exercise(): Exercise {
@@ -223,7 +254,7 @@ export class App {
         button.className = 'mode';
         button.textContent = mode.label;
         button.dataset.mode = mode.id;
-        if (!mode.ready || !this.exercises[mode.id]) {
+        if (!mode.ready || (!this.exercises[mode.id] && mode.id !== 'freeplay')) {
           button.disabled = true;
           button.classList.add('planned');
           button.title = 'In Planung – siehe Roadmap';
@@ -530,6 +561,12 @@ export class App {
     this.settings = next;
     saveSettings(this.storage, next);
     this.applySettings();
+    if (this.isFreePlay()) {
+      if (modeChanged) this.enterFreePlay();
+      else this.freePlay.refresh();
+      return;
+    }
+    if (modeChanged && this.freePlay.isActive()) this.leaveFreePlay();
     if (modeChanged) this.trainer.setExercise(this.exercise());
     else if (exerciseChanged) this.trainer.next();
     else {
@@ -543,6 +580,8 @@ export class App {
     const range = effectiveRange(this.settings);
     // Chord symbols are played anywhere: show C3–B5 on the on-screen keyboard.
     if (this.settings.practice === 'chordsymbols') this.keyboard.setRange(48, 83);
+    // Free playing: the whole piano.
+    else if (this.isFreePlay()) this.keyboard.setRange(21, 108);
     else this.keyboard.setRange(toMidi(range.low), toMidi(range.high));
     this.updateKeyboardLabels();
     this.updateModeNav();

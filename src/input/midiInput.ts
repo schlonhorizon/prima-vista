@@ -58,10 +58,14 @@ export class MidiInput {
     const midi = data[1];
     const velocity = data[2];
     const time = event.timeStamp || performance.now();
+    const channel = data[0] & 0x0f;
     if (command === 0x90 && velocity > 0) {
-      this.hub.emit({ type: 'on', midi, velocity, time, source: 'midi' });
+      this.hub.emit({ type: 'on', midi, velocity, time, source: 'midi', channel });
     } else if (command === 0x80 || (command === 0x90 && velocity === 0)) {
-      this.hub.emit({ type: 'off', midi, velocity: 0, time, source: 'midi' });
+      this.hub.emit({ type: 'off', midi, velocity: 0, time, source: 'midi', channel });
+    } else if (command === 0xb0 && midi === 64) {
+      // Control change 64 = sustain pedal (data[1] is the controller number here).
+      this.hub.emitPedal(velocity >= 64);
     }
   };
 

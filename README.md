@@ -20,6 +20,10 @@ Modi:
   optional strikt mit Grundton im Bass. Fünf freischaltbare Levels, deutsche oder internationale
   Schreibweise, adaptive Gewichtung schwacher Akkordtypen; danach Töne, Formel und Mini-Klaviatur.
   Standardmäßig ohne „Falsch“: Die Aufgabe bleibt, bis der Akkord stimmt (oder du überspringst).
+- **Freies Spiel:** spiel, was du willst – die App zeigt live Noten, Akkord (mit weiteren
+  Deutungen und Slash-Akkorden), Formel, Lage, Spannweite, passende Tonleitern, Stufe und
+  Funktion in der (erkannten oder festen) Tonart, linke und rechte Hand getrennt (sicher per
+  MIDI-Kanal bei Split, sonst geschätzt) und einen Verlauf der Akkorde. Das Pedal hält Töne.
 - **Tonarten:** Vorzeichnung erkennen, Dur- und parallele Moll-Tonart per Button wählen;
   Quintenzirkel als ausblendbare Hilfe, der nach der Antwort die Lösung hervorhebt.
 
