@@ -55,4 +55,66 @@ export class AudioEngine {
     osc.start(t);
     osc.stop(t + 0.07);
   }
+
+  isRunning(): boolean {
+    return !!this.ctx && this.ctx.state === 'running';
+  }
+
+  /**
+   * A simple synthetic piano tone: a few harmonics with a fast attack, a decay that
+   * is longer for low notes, brightness by velocity, and a short release at the end.
+   * Returns a function that stops the tone early.
+   */
+  piano(midi: number, velocity: number, startMs: number, endMs: number): () => void {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || ctx.state !== 'running') return () => undefined;
+    const t0 = Math.max(ctx.currentTime, this.toAudioTime(startMs));
+    const t1 = Math.max(t0 + 0.05, this.toAudioTime(endMs));
+    const freq = 440 * 2 ** ((midi - 69) / 12);
+    const v = Math.max(0.05, velocity / 127);
+    const out = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = Math.min(16000, freq * (2 + v * 10));
+    filter.Q.value = 0.3;
+    // Decay time: about 6 s in the bass, under 1.5 s in the treble.
+    const decay = Math.max(1.2, 7 - (midi - 21) * 0.07);
+    const peak = 0.22 * v ** 1.4;
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.exponentialRampToValueAtTime(peak, t0 + 0.006);
+    out.gain.exponentialRampToValueAtTime(peak * 0.35, t0 + 0.25);
+    out.gain.setTargetAtTime(0.0001, t0 + 0.25, decay / 4);
+    out.gain.cancelAndHoldAtTime?.(t1);
+    out.gain.setTargetAtTime(0.0001, t1, 0.08);
+    const oscs = [
+      [1, 1, 'triangle'],
+      [2, 0.45, 'sine'],
+      [3, 0.18, 'sine'],
+      [4, 0.08, 'sine'],
+    ] as const;
+    const nodes = oscs.map(([mult, gain, type]) => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq * mult * (1 + (mult - 1) * 0.0008); // slight inharmonicity
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      osc.connect(g).connect(filter);
+      osc.start(t0);
+      osc.stop(t1 + 0.6);
+      return osc;
+    });
+    filter.connect(out).connect(this.master);
+    return () => {
+      const now = ctx.currentTime;
+      out.gain.cancelScheduledValues(now);
+      out.gain.setTargetAtTime(0.0001, now, 0.03);
+      nodes.forEach((o) => {
+        try {
+          o.stop(now + 0.2);
+        } catch {
+          // already stopped
+        }
+      });
+    };
+  }
 }

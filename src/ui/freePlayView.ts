@@ -2,6 +2,7 @@ import { englishPitchClassName, germanName, type Pitch } from '../core/pitch';
 import { analyze, estimateKey, functionInKey, type Analysis, type PartAnalysis } from '../explore/analysis';
 import { FreePlayState, HISTORY_SETTLE_MS } from '../explore/state';
 import type { InputHub } from '../input/inputHub';
+import type { NoteEvent } from '../input/types';
 import { StaffRenderer } from '../render/staffRenderer';
 import type { FreePlaySettings } from '../settings';
 import { germanKeyName, parseKeyId, type Key } from '../theory/key';
@@ -44,6 +45,17 @@ export class FreePlayView {
       this.historyNotes.clear();
       this.render();
     });
+  }
+
+  /** Events from playing back a recording (not from the inputs). */
+  feed(e: NoteEvent): void {
+    this.state.handle(e);
+    if (this.active) this.schedule();
+  }
+
+  feedPedal(down: boolean): void {
+    this.state.setPedal(down);
+    if (this.active) this.schedule();
   }
 
   show(): void {

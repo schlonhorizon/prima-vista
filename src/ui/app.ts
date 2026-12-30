@@ -26,6 +26,7 @@ import { KeyQuizPanel } from './keyQuizPanel';
 import { ChordSymbolView } from './chordSymbolView';
 import { KnowledgeUi } from './knowledgeUi';
 import { FreePlayView } from './freePlayView';
+import { RecordingUi } from './recordingUi';
 import { RhythmUi } from './rhythmUi';
 import { OnScreenKeyboard } from './onScreenKeyboard';
 import { SettingsForm } from './settingsForm';
@@ -74,6 +75,7 @@ export class App {
   private knowledge!: KnowledgeUi;
   private rhythm!: RhythmUi;
   private freePlay!: FreePlayView;
+  private recording!: RecordingUi;
   private audio = new AudioEngine();
   private chordView = new ChordSymbolView();
   private symbolLevelBefore = 1;
@@ -167,6 +169,14 @@ export class App {
     this.setupSelection();
     this.setupShortcuts();
     this.freePlay = new FreePlayView(this.hub, () => this.settings.freePlay);
+    this.recording = new RecordingUi({
+      hub: this.hub,
+      audio: this.audio,
+      midi: this.midi,
+      storage: this.storage,
+      freePlay: this.freePlay,
+      isFreePlay: () => this.isFreePlay(),
+    });
     this.rhythm = new RhythmUi(this.hub, this.audio, this.trainer, () => this.settings.rhythm, (latencyMs) =>
       this.commit({ ...this.settings, rhythm: { ...this.settings.rhythm, latencyMs } }),
     );
@@ -230,10 +240,12 @@ export class App {
     this.detailEl.textContent = '';
     $('skip-button').hidden = true;
     this.freePlay.show();
+    this.recording.show(true);
   }
 
   private leaveFreePlay(): void {
     this.freePlay.hide();
+    this.recording.show(false);
     $('session').hidden = false;
     $('stats-panel').hidden = false;
     $('skip-button').hidden = false;
@@ -440,6 +452,8 @@ export class App {
       run('explain', () => this.knowledge.toggleExplanation()) ||
       run('lesson', () => this.knowledge.openLesson()) ||
       run('skip', () => this.trainer.skip()) ||
+      run('record', () => this.recording.toggleShortcut()) ||
+      run('marker', () => this.recording.markerShortcut()) ||
       run('help', () => this.openShortcuts()) ||
       run('close', () => this.knowledge.closeCard()) ||
       (!onButton && run('next', () => this.knowledge.continueIfHeld())) ||
@@ -458,7 +472,7 @@ export class App {
     const white = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
     const black = PIANO_CODES.filter((c) => !white.includes(c) && c !== OCTAVE_DOWN_CODE && c !== OCTAVE_UP_CODE);
     const rows: [string[], string][] = [
-      ...(['tip', 'explain', 'lesson', 'skip', 'next', 'confirm', 'close', 'help'] as const).map(
+      ...(['tip', 'explain', 'lesson', 'skip', 'record', 'marker', 'next', 'confirm', 'close', 'help'] as const).map(
         (id) => [[SHORTCUTS[id].display], SHORTCUTS[id].description] as [string[], string],
       ),
       [[label(OCTAVE_DOWN_CODE), label(OCTAVE_UP_CODE)], 'Oktave der Computertastatur tiefer / höher'],

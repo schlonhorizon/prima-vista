@@ -1,4 +1,4 @@
-import type { NoteEvent, NoteListener } from './types';
+import type { ControlEvent, ControlListener, NoteEvent, NoteListener } from './types';
 
 /** Merges all input sources into one note stream and tracks held keys. */
 export class InputHub {
@@ -6,6 +6,19 @@ export class InputHub {
   private held = new Map<number, number>(); // midi -> number of sources holding it
   private pedalListeners = new Set<(down: boolean) => void>();
   private pedal = false;
+
+  private controlListeners = new Set<ControlListener>();
+
+  /** Any control message (all controllers, pitch bend, program change). */
+  emitControl(event: ControlEvent): void {
+    this.controlListeners.forEach((l) => l(event));
+    if (event.type === 'cc' && event.controller === 64) this.emitPedal(event.value >= 64);
+  }
+
+  onControl(listener: ControlListener): () => void {
+    this.controlListeners.add(listener);
+    return () => this.controlListeners.delete(listener);
+  }
 
   /** Sustain pedal (MIDI controller 64). */
   emitPedal(down: boolean): void {
